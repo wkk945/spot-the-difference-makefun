@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spot the Difference — Three Tiny Worlds</title>
+<style>
+  :root{
+    --ink:#25324a; --muted:#6b7890; --paper:#fffaf0; --card:#ffffff;
+    --accent:#ff6b6b; --accent2:#2ec4b6; --gold:#ffc53d; --violet:#7c6ff0;
+    --shadow:0 18px 45px rgba(37,50,74,.16); --radius:22px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"Segoe UI",system-ui,-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;
+    color:var(--ink); min-height:100vh;
+    background:
+      radial-gradient(900px 500px at 8% -10%, #ffe3ec 0%, transparent 60%),
+      radial-gradient(900px 520px at 105% 0%, #d8f6f1 0%, transparent 55%),
+      linear-gradient(180deg,#fdf6e9 0%,#f3f7ff 100%);
+    padding:26px 18px 40px;
+  }
+  .wrap{max-width:1180px;margin:0 auto}
+  header{text-align:center;margin-bottom:18px}
+  .eyebrow{letter-spacing:.22em;text-transform:uppercase;font-size:12px;font-weight:800;color:var(--violet)}
+  h1{margin:6px 0 4px;font-size:clamp(30px,4.6vw,50px);line-height:1.05}
+  h1 .pop{color:var(--accent)}
+  .sub{color:var(--muted);margin:0;font-size:16px}
+  .hud{
+    display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:stretch;margin:20px 0 16px;
+  }
+  .stat{
+    background:var(--card);border:1px solid #edf0f7;border-radius:16px;box-shadow:0 8px 22px rgba(37,50,74,.08);
+    padding:10px 18px;min-width:132px;text-align:center;
+  }
+  .stat .label{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);font-weight:800}
+  .stat .value{font-size:24px;font-weight:900;margin-top:2px;font-variant-numeric:tabular-nums}
+  .dots{display:flex;gap:6px;justify-content:center;margin-top:7px}
+  .dot{width:13px;height:13px;border-radius:50%;background:#e4e9f4;border:2px solid #cfd8ea;transition:all .25s}
+  .dot.found{background:var(--accent2);border-color:#1da596;transform:scale(1.15)}
+  .controls{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:4px 0 18px}
+  button{
+    font:inherit;font-weight:800;border:0;border-radius:999px;padding:11px 20px;cursor:pointer;
+    background:var(--ink);color:#fff;box-shadow:0 8px 18px rgba(37,50,74,.18);transition:transform .12s,filter .12s;
+  }
+  button:hover{transform:translateY(-1px);filter:brightness(1.08)}
+  button:active{transform:translateY(1px)}
+  button.secondary{background:#fff;color:var(--ink);border:2px solid #dfe6f3;box-shadow:none}
+  button.accent{background:var(--accent)}
+  button.teal{background:var(--accent2)}
+  button:disabled{opacity:.45;cursor:not-allowed;transform:none}
+  select{
+    font:inherit;font-weight:800;border-radius:999px;padding:10px 16px;border:2px solid #dfe6f3;background:#fff;color:var(--ink);cursor:pointer;
+  }
+  .board{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  @media (max-width:820px){.board{grid-template-columns:1fr}}
+  .panel{
+    background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px;border:1px solid #edf0f7;
+  }
+  .panel h2{margin:2px 4px 10px;font-size:15px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);display:flex;justify-content:space-between}
+  .panel h2 span:last-child{color:var(--violet)}
+  .scene{position:relative;border-radius:16px;overflow:hidden;line-height:0;cursor:crosshair;background:#dff3ff}
+  .scene svg{width:100%;height:auto;display:block}
+  .scene.shake{animation:shake .35s}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+  .marker{
+    position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border:4px solid var(--accent);border-radius:50%;
+    box-shadow:0 0 0 3px rgba(255,255,255,.9),0 6px 16px rgba(0,0,0,.25);pointer-events:none;
+    animation:pop .35s cubic-bezier(.2,1.6,.4,1);
+  }
+  .marker::after{content:"✓";position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-weight:900;font-size:20px;
+    text-shadow:0 1px 3px rgba(0,0,0,.45)}
+  @keyframes pop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
+  .miss{
+    position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border:3px solid #e63946;border-radius:50%;
+    pointer-events:none;animation:missfade .7s forwards;
+  }
+  .miss::before,.miss::after{content:"";position:absolute;left:50%;top:50%;width:20px;height:3px;background:#e63946;border-radius:2px}
+  .miss::before{transform:translate(-50%,-50%) rotate(45deg)}
+  .miss::after{transform:translate(-50%,-50%) rotate(-45deg)}
+  @keyframes missfade{0%{opacity:1;transform:scale(.6)}100%{opacity:0;transform:scale(1.25)}}
+  .hint-ring{
+    position:absolute;width:76px;height:76px;margin:-38px 0 0 -38px;border:4px dashed var(--gold);border-radius:50%;
+    pointer-events:none;animation:hintpulse 1s ease-in-out 2;
+  }
+  @keyframes hintpulse{0%,100%{transform:scale(.8);opacity:.4}50%{transform:scale(1.1);opacity:1}}
+  .toast{
+    min-height:30px;text-align:center;font-weight:800;font-size:17px;margin:16px 0 4px;transition:color .2s;
+  }
+  .toast.good{color:#15917f}.toast.bad{color:#d93a4b}
+  .found-list{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:8px;min-height:34px}
+  .chip{background:#e9fbf7;border:1.5px solid #b9eee3;color:#0f7667;font-weight:800;border-radius:999px;padding:6px 13px;font-size:13.5px;animation:pop .3s}
+  .howto{max-width:860px;margin:22px auto 0;background:rgba(255,255,255,.75);border:1px solid #edf0f7;border-radius:18px;padding:16px 22px;color:var(--muted);line-height:1.65}
+  .howto b{color:var(--ink)}
+  .overlay{
+    position:fixed;inset:0;background:rgba(28,38,60,.55);backdrop-filter:blur(4px);
+    display:none;place-items:center;z-index:20;padding:18px;
+  }
+  .overlay.show{display:grid}
+  .modal{background:#fff;border-radius:26px;box-shadow:var(--shadow);max-width:460px;width:100%;padding:34px 32px;text-align:center;animation:pop .35s cubic-bezier(.2,1.4,.4,1)}
+  .modal .trophy{font-size:58px;line-height:1}
+  .modal h2{margin:10px 0 4px;font-size:30px}
+  .stars{font-size:34px;letter-spacing:6px;color:var(--gold);text-shadow:0 2px 0 #e8a90c}
+  .stars .off{color:#e3e8f2;text-shadow:none}
+  .modal .rows{margin:18px 0;text-align:left}
+  .modal .row{display:flex;justify-content:space-between;padding:9px 4px;border-bottom:1px dashed #e6ebf5;font-weight:700}
+  .modal .row span:last-child{font-variant-numeric:tabular-nums}
+  .modal .btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:8px}
+  footer{text-align:center;color:var(--muted);margin-top:26px;font-size:13.5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">A tiny observation game</div>
+    <h1>Spot the <span class="pop">Difference</span></h1>
+    <p class="sub">Three tiny worlds, seven sneaky changes in each. Click either picture to mark what changed.</p>
+  </header>
+
+  <div class="hud">
+    <div class="stat"><div class="label">Level</div><div class="value" id="levelName">—</div></div>
+    <div class="stat"><div class="label">Found</div><div class="value" id="foundCount">0 / 7</div><div class="dots" id="dots"></div></div>
+    <div class="stat"><div class="label">Time</div><div class="value" id="timer">0:00</div></div>
+    <div class="stat"><div class="label">Mistakes</div><div class="value" id="mistakes">0</div></div>
+    <div class="stat"><div class="label">Score</div><div class="value" id="score">0</div></div>
+  </div>
+
+  <div class="controls">
+    <select id="levelSelect" aria-label="Choose level"></select>
+    <select id="difficulty" aria-label="Choose difficulty">
+      <option value="easy">Easy · generous clicks</option>
+      <option value="normal" selected>Normal</option>
+      <option value="hard">Hard · precise clicks, bigger penalties</option>
+    </select>
+    <button class="teal" id="hintBtn">💡 Hint (+10s)</button>
+    <button class="secondary" id="restartBtn">↻ Restart level</button>
+    <button class="accent" id="nextBtn" disabled>Next level →</button>
+  </div>
+
+  <div class="board">
+    <section class="panel">
+      <h2><span>Original</span><span id="leftTag">A</span></h2>
+      <div class="scene" id="sceneLeft" role="img" aria-label="Original scene. Click a difference."></div>
+    </section>
+    <section class="panel">
+      <h2><span>Changed</span><span id="rightTag">B</span></h2>
+      <div class="scene" id="sceneRight" role="img" aria-label="Changed scene. Click a difference."></div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast">Find all 7 differences. Wrong clicks cost time!</div>
+  <div class="found-list" id="foundList"></div>
+
+  <div class="howto">
+    <b>How to play:</b> compare the two pictures and click a changed spot on <b>either</b> side.
+    Each correct find scores points and gets circled on both pictures. A wrong click adds a time penalty
+    (Easy +2s · Normal +3s · Hard +5s). Stuck? A hint rings one remaining difference for +10s.
+    Finish all three levels — a sunny cottage, a garden picnic and a moonlit harbour — and chase a 3-star finish.
+  </div>
+
+  <footer>Original artwork drawn entirely with inline SVG · Works fully offline · No external assets</footer>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="trophy">🏆</div>
+    <h2 id="modalTitle">Level complete!</h2>
+    <div class="stars" id="stars">★★★</div>
+    <div class="rows">
+      <div class="row"><span>Level</span><span id="mLevel">—</span></div>
+      <div class="row"><span>Time</span><span id="mTime">—</span></div>
+      <div class="row"><span>Mistakes</span><span id="mMistakes">—</span></div>
+      <div class="row"><span>Hints used</span><span id="mHints">—</span></div>
+      <div class="row"><span>Score</span><span id="mScore">—</span></div>
+    </div>
+    <div class="btns">
+      <button class="secondary" id="againBtn">↻ Play again</button>
+      <button class="accent" id="modalNextBtn">Next level →</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---------- Level data ----------
+   Each level re-skins one hand-drawn SVG scene and flips 7 details.
+   diff.x / diff.y are coordinates in the 400x300 viewBox.            */
+const LEVELS = [
+  {
+    name: "Sunny Cottage", tag: "Level 1",
+    sky:["#aee3ff","#e8f9ff"], hill:"#8fd694", hill2:"#6cc47c", ground:"#a8e063",
+    roof:"#ff6b6b", roofAlt:"#7c6ff0", wall:"#fff3d6", door:"#b5651d",
+    tree:"#3d9970", trunk:"#8a5a33", accent:"#ff6b6b", accentAlt:"#2ec4b6",
+    night:false,
+    diffs:[
+      {id:"sun",    x:56,  y:52,  label:"The sun grew a smile"},
+      {id:"cloud",  x:318, y:48,  label:"A cloud drifted in"},
+      {id:"roof",   x:200, y:96,  label:"The roof changed colour"},
+      {id:"window", x:164, y:168, label:"The window light went out"},
+      {id:"apples", x:96,  y:150, label:"Apples appeared on the tree"},
+      {id:"cat",    x:292, y:238, label:"The cat vanished"},
+      {id:"kite",   x:348, y:118, label:"The kite turned teal"}
+    ]
+  },
+  {
+    name: "Garden Picnic", tag: "Level 2",
+    sky:["#ffe3b3","#fff6e0"], hill:"#b5e48c", hill2:"#95d5b2", ground:"#cdeac0",
+    roof:"#f4845f", roofAlt:"#2a9d8f", wall:"#fff8ec", door:"#6d4c41",
+    tree:"#40916c", trunk:"#7f5539", accent:"#f4845f", accentAlt:"#4361ee",
+    night:false,
+    diffs:[
+      {id:"sun",    x:56,  y:52,  label:"The sun put on shades"},
+      {id:"cloud",  x:318, y:48,  label:"A cloud drifted in"},
+      {id:"roof",   x:200, y:96,  label:"The roof changed colour"},
+      {id:"window", x:236, y:168, label:"The window light went out"},
+      {id:"apples", x:304, y:150, label:"Apples appeared on the tree"},
+      {id:"cat",    x:108, y:238, label:"The cat vanished"},
+      {id:"kite",   x:52,  y:118, label:"The kite turned blue"}
+    ]
+  },
+  {
+    name: "Moonlit Harbour", tag: "Level 3",
+    sky:["#2b3a67","#5a6fae"], hill:"#3d5a80", hill2:"#2f4a6e", ground:"#49688f",
+    roof:"#e07a5f", roofAlt:"#81b29a", wall:"#f2e8cf", door:"#5e503f",
+    tree:"#2d6a4f", trunk:"#5c4033", accent:"#f2cc8f", accentAlt:"#e07a5f",
+    night:true,
+    diffs:[
+      {id:"sun",    x:56,  y:52,  label:"The moon changed phase"},
+      {id:"cloud",  x:318, y:48,  label:"A cloud drifted in"},
+      {id:"roof",   x:200, y:96,  label:"The roof changed colour"},
+      {id:"window", x:164, y:168, label:"The window light went out"},
+      {id:"apples", x:96,  y:150, label:"Lanterns appeared on the tree"},
+      {id:"cat",    x:292, y:238, label:"The cat vanished"},
+      {id:"kite",   x:348, y:118, label:"The flag changed colour"}
+    ]
+  }
+];
+
+/* ---------- Scene renderer ----------
+   side "left" = original, side "right" = changed. Only the 7 diff
+   details differ; everything else is identical by construction.     */
+function sceneSVG(L, side){
+  const changed = side === "right";
+  const d = id => L.diffs.some(x => x.id === id);
+  const flip = id => changed && d(id);
+  const gid = side + "-" + L.name.replace(/\s/g,"");
+  const mirror = L.name === "Garden Picnic"; // level 2 flips the layout
+  const treeX = mirror ? 304 : 96, catX = mirror ? 108 : 292, kiteX = mirror ? 52 : 348;
+  const winLitX = mirror ? 236 : 164;
+
+  const sun = L.night
+    ? (flip("sun")
+        ? `<circle cx="56" cy="52" r="24" fill="#f7ead1"/><circle cx="68" cy="44" r="20" fill="${L.sky[0]}" opacity="0.92"/>`
+        : `<circle cx="56" cy="52" r="24" fill="#f7ead1"/><circle cx="48" cy="46" r="4" fill="#e3d3ae"/><circle cx="64" cy="60" r="3" fill="#e3d3ae"/>`)
+    : `<g>
+         ${Array.from({length:8},(_,i)=>{const a=i*Math.PI/4;return `<line x1="${56+Math.cos(a)*30}" y1="${52+Math.sin(a)*30}" x2="${56+Math.cos(a)*39}" y2="${52+Math.sin(a)*39}" stroke="#ffb703" stroke-width="5" stroke-linecap="round"/>`}).join("")}
+         <circle cx="56" cy="52" r="25" fill="#ffd93d" stroke="#ffb703" stroke-width="3"/>
+         ${flip("sun") && L.name==="Sunny Cottage"
+            ? `<circle cx="48" cy="48" r="3" fill="#8a5a00"/><circle cx="64" cy="48" r="3" fill="#8a5a00"/><path d="M46 58 Q56 67 66 58" fill="none" stroke="#8a5a00" stroke-width="3" stroke-linecap="round"/><circle cx="42" cy="56" r="4" fill="#ffb3ba"/><circle cx="70" cy="56" r="4" fill="#ffb3ba"/>`
+            : flip("sun")
+            ? `<rect x="38" y="42" width="15" height="10" rx="4" fill="#25324a"/><rect x="59" y="42" width="15" height="10" rx="4" fill="#25324a"/><line x1="53" y1="46" x2="59" y2="46" stroke="#25324a" stroke-width="3"/><path d="M48 62 Q56 67 64 62" fill="none" stroke="#8a5a00" stroke-width="3" stroke-linecap="round"/>`
+            : `<circle cx="48" cy="48" r="3" fill="#8a5a00"/><circle cx="64" cy="48" r="3" fill="#8a5a00"/><line x1="49" y1="61" x2="63" y2="61" stroke="#8a5a00" stroke-width="3" stroke-linecap="round"/>`}
+       </g>`;
+
+  const cloud = (cx,cy,s,op)=>`<g opacity="${op}" fill="#ffffff">
+      <ellipse cx="${cx}" cy="${cy}" rx="${34*s}" ry="${15*s}"/>
+      <ellipse cx="${cx-20*s}" cy="${cy+5*s}" rx="${22*s}" ry="${11*s}"/>
+      <ellipse cx="${cx+22*s}" cy="${cy+5*s}" rx="${24*s}" ry="${12*s}"/></g>`;
+  const stars = L.night
+    ? [[120,36],[168,64],[228,30],[272,74],[356,96],[140,96],[36,116],[382,36]]
+        .map(([x,y])=>`<path d="M${x} ${y-6} L${x+2} ${y-2} L${x+6} ${y} L${x+2} ${y+2} L${x} ${y+6} L${x-2} ${y+2} L${x-6} ${y} L${x-2} ${y-2} Z" fill="#ffe9a8"/>`).join("")
+    : "";
+
+  const apples = flip("apples")
+    ? [[-22,-16],[16,-26],[26,4],[-30,10],[2,16]].map(([dx,dy])=>
+        `<circle cx="${treeX+dx}" cy="${150+dy}" r="7" fill="${L.night?"#ffd166":"#e63946"}" stroke="${L.night?"#e8a90c":"#b71f2e"}" stroke-width="1.5"/>`).join("")
+    : "";
+
+  const windowUnit = (cx)=>{
+    const lit = !(flip("window") && cx === winLitX);
+    return `<g>
+      <rect x="${cx-17}" y="150" width="34" height="36" rx="5" fill="${lit?"#ffe08a":"#5a6b85"}" stroke="#8a6d4b" stroke-width="4"/>
+      <line x1="${cx}" y1="150" x2="${cx}" y2="186" stroke="#8a6d4b" stroke-width="3"/>
+      <line x1="${cx-17}" y1="168" x2="${cx+17}" y2="168" stroke="#8a6d4b" stroke-width="3"/>
+      ${lit?`<circle cx="${cx}" cy="168" r="26" fill="#ffdf8e" opacity="0.35"/>`:""}
+    </g>`;
+  };
+
+  const cat = flip("cat") ? "" : `<g>
+      <ellipse cx="${catX}" cy="246" rx="21" ry="13" fill="#f4a261"/>
+      <circle cx="${catX-17}" cy="234" r="11" fill="#f4a261"/>
+      <path d="M${catX-26} 227 L${catX-24} 216 L${catX-17} 224 Z" fill="#f4a261"/>
+      <path d="M${catX-13} 224 L${catX-8} 216 L${catX-6} 227 Z" fill="#f4a261"/>
+      <circle cx="${catX-20}" cy="233" r="1.8" fill="#25324a"/><circle cx="${catX-13}" cy="233" r="1.8" fill="#25324a"/>
+      <path d="M${catX+19} 242 Q${catX+34} 232 ${catX+30} 218" fill="none" stroke="#f4a261" stroke-width="6" stroke-linecap="round"/>
+      <path d="M${catX-4} 236 Q${catX} 252 ${catX-4} 258 M${catX+7} 236 Q${catX+11} 252 ${catX+7} 258" fill="none" stroke="#e07a3f" stroke-width="3"/>
+    </g>`;
+
+  const kiteColour = flip("kite") ? L.accentAlt : L.accent;
+  const kite = `<g>
+      <path d="M${kiteX} 92 L${kiteX+17} 118 L${kiteX} 146 L${kiteX-17} 118 Z" fill="${kiteColour}" stroke="rgba(0,0,0,.18)" stroke-width="2"/>
+      <path d="M${kiteX} 92 L${kiteX} 146 M${kiteX-17} 118 L${kiteX+17} 118" stroke="rgba(255,255,255,.75)" stroke-width="2"/>
+      <path d="M${kiteX} 146 Q${kiteX-10} 164 ${kiteX+2} 178" fill="none" stroke="#7a8699" stroke-width="2" stroke-dasharray="4 3"/>
+      <circle cx="${kiteX-4}" cy="160" r="4" fill="${L.gold||"#ffc53d"}"/><circle cx="${kiteX+1}" cy="174" r="4" fill="#ff6b6b"/>
+    </g>`;
+
+  const flowers = [[40,272,"#ff6b6b"],[76,284,"#ffc53d"],[150,278,"#c77dff"],[238,286,"#ff8fab"],[326,276,"#4cc9f0"],[366,288,"#ffd93d"],[196,268,"#ff6b6b"]]
+    .map(([x,y,c])=>`<g><line x1="${x}" y1="${y}" x2="${x}" y2="${y+10}" stroke="#2d6a4f" stroke-width="2.5"/>
+      ${[0,72,144,216,288].map(a=>`<circle cx="${x+Math.cos(a*Math.PI/180)*5}" cy="${y+Math.sin(a*Math.PI/180)*5}" r="4" fill="${c}"/>`).join("")}
+      <circle cx="${x}" cy="${y}" r="3" fill="#fff3b0"/></g>`).join("");
+
+  return `<svg viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <linearGradient id="sky-${gid}" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="${L.sky[0]}"/><stop offset="1" stop-color="${L.sky[1]}"/>
+      </linearGradient>
+    </defs>
+    <rect width="400" height="300" fill="url(#sky-${gid})"/>
+    ${stars}
+    ${sun}
+    ${cloud(150,44,.8,L.night?.55:.95)}
+    ${flip("cloud") ? cloud(318,48,1,L.night?.8:1) : ""}
+    <path d="M0 196 Q90 158 190 190 T400 182 V300 H0 Z" fill="${L.hill}"/>
+    <path d="M0 232 Q120 204 240 228 T400 222 V300 H0 Z" fill="${L.hill2}"/>
+    <rect y="252" width="400" height="48" fill="${L.ground}"/>
+    <!-- cottage -->
+    <g>
+      <rect x="138" y="128" width="124" height="104" rx="8" fill="${L.wall}" stroke="rgba(0,0,0,.10)"/>
+      <path d="M126 134 L200 76 L274 134 Z" fill="${flip("roof")?L.roofAlt:L.roof}" stroke="rgba(0,0,0,.14)" stroke-width="2"/>
+      <rect x="238" y="88" width="18" height="34" rx="3" fill="#b08968"/>
+      <ellipse cx="247" cy="80" rx="9" ry="6" fill="#ffffff" opacity=".75"/>
+      <ellipse cx="254" cy="68" rx="12" ry="8" fill="#ffffff" opacity=".55"/>
+      ${windowUnit(164)}${windowUnit(236)}
+      <rect x="186" y="176" width="28" height="56" rx="13" fill="${L.door}"/>
+      <circle cx="207" cy="205" r="3.2" fill="#ffd93d"/>
+      <path d="M186 232 L214 232 L228 300 L172 300 Z" fill="#e9dcc3" opacity=".9"/>
+    </g>
+    <!-- tree -->
+    <g>
+      <rect x="${treeX-7}" y="176" width="14" height="58" rx="6" fill="${L.trunk}"/>
+      <circle cx="${treeX}" cy="138" r="42" fill="${L.tree}"/>
+      <circle cx="${treeX-32}" cy="158" r="28" fill="${L.tree}"/>
+      <circle cx="${treeX+32}" cy="158" r="28" fill="${L.tree}"/>
+      <circle cx="${treeX-14}" cy="124" r="20" fill="rgba(255,255,255,.16)"/>
+      ${apples}
+    </g>
+    ${kite}
+    ${cat}
+    ${flowers}
+    <ellipse cx="200" cy="296" rx="210" ry="10" fill="rgba(0,0,0,.06)"/>
+  </svg>`;
+}
+
+/* ---------- Game state ---------- */
+const DIFF = {
+  easy:   {tolerance:34, penalty:2, base:100},
+  normal: {tolerance:28, penalty:3, base:120},
+  hard:   {tolerance:21, penalty:5, base:150}
+};
+let levelIndex = 0, found = new Set(), mistakes = 0, hints = 0, score = 0;
+let elapsed = 0, penaltySeconds = 0, timerId = null, finished = false;
+
+const $ = id => document.getElementById(id);
+const scenes = { left: $("sceneLeft"), right: $("sceneRight") };
+
+function fmt(sec){ sec = Math.max(0, Math.floor(sec)); return Math.floor(sec/60) + ":" + String(sec%60).padStart(2,"0"); }
+function level(){ return LEVELS[levelIndex]; }
+function settings(){ return DIFF[$("difficulty").value]; }
+
+function toast(msg, kind){
+  const t = $("toast"); t.textContent = msg; t.className = "toast" + (kind ? " " + kind : "");
+}
+
+function renderHUD(){
+  $("levelName").textContent = level().name;
+  $("foundCount").textContent = found.size + " / " + level().diffs.length;
+  $("mistakes").textContent = mistakes;
+  $("score").textContent = score;
+  $("timer").textContent = fmt(elapsed + penaltySeconds);
+  $("dots").innerHTML = level().diffs.map(d =>
+    `<span class="dot${found.has(d.id) ? " found" : ""}"></span>`).join("");
+  $("nextBtn").disabled = !(finished && levelIndex < LEVELS.length - 1);
+}
+
+function startTimer(){
+  stopTimer();
+  timerId = setInterval(() => { if(!finished){ elapsed++; renderHUD(); } }, 1000);
+}
+function stopTimer(){ if(timerId){ clearInterval(timerId); timerId = null; } }
+
+function loadLevel(index){
+  levelIndex = index;
+  found = new Set(); mistakes = 0; hints = 0; score = 0;
+  elapsed = 0; penaltySeconds = 0; finished = false;
+  $("levelSelect").value = String(index);
+  scenes.left.innerHTML  = sceneSVG(level(), "left");
+  scenes.right.innerHTML = sceneSVG(level(), "right");
+  $("foundList").innerHTML = "";
+  $("overlay").classList.remove("show");
+  toast(level().tag + " · " + level().name + " — find all 7 differences!");
+  renderHUD(); startTimer();
+}
+
+function placeMark(sceneEl, x, y, className, removeAfter){
+  const el = document.createElement("div");
+  el.className = className;
+  el.style.left = (x / 400 * 100) + "%";
+  el.style.top  = (y / 300 * 100) + "%";
+  sceneEl.appendChild(el);
+  if(removeAfter) setTimeout(() => el.remove(), removeAfter);
+  return el;
+}
+
+function onSceneClick(side, event){
+  if(finished) return;
+  const rect = scenes[side].getBoundingClientRect();
+  const x = (event.clientX - rect.left) / rect.width * 400;
+  const y = (event.clientY - rect.top) / rect.height * 300;
+  const tol = settings().tolerance;
+
+  // nearest unfound difference within tolerance?
+  let best = null, bestDist = Infinity;
+  for(const d of level().diffs){
+    if(found.has(d.id)) continue;
+    const dist = Math.hypot(d.x - x, d.y - y);
+    if(dist < bestDist){ bestDist = dist; best = d; }
+  }
+  // clicking an already-found spot is free
+  const already = level().diffs.some(d => found.has(d.id) && Math.hypot(d.x - x, d.y - y) <= tol);
+  if(already){ toast("Already found that one — keep looking!", "good"); return; }
+
+  if(best && bestDist <= tol){
+    found.add(best.id);
+    const speedBonus = Math.max(0, 60 - elapsed);
+    const gained = settings().base + speedBonus;
+    score += gained;
+    placeMark(scenes.left,  best.x, best.y, "marker");
+    placeMark(scenes.right, best.x, best.y, "marker");
+    const chip = document.createElement("span");
+    chip.className = "chip"; chip.textContent = "✓ " + best.label;
+    $("foundList").appendChild(chip);
+    toast("Found it! " + best.label + "  (+" + gained + " pts)", "good");
+    renderHUD();
+    if(found.size === level().diffs.length) finishLevel();
+  } else {
+    mistakes++;
+    penaltySeconds += settings().penalty;
+    score = Math.max(0, score - 15);
+    placeMark(scenes[side], x, y, "miss", 750);
+    scenes[side].classList.remove("shake");
+    void scenes[side].offsetWidth; // restart animation
+    scenes[side].classList.add("shake");
+    toast("Not there — +" + settings().penalty + "s penalty. Look again!", "bad");
+    renderHUD();
+  }
+}
+
+function finishLevel(){
+  finished = true; stopTimer();
+  const total = elapsed + penaltySeconds;
+  const stars = (mistakes <= 2 && hints === 0) ? 3 : (mistakes <= 6 && hints <= 2) ? 2 : 1;
+  score += Math.max(0, 300 - total) + stars * 100;
+  renderHUD();
+  $("modalTitle").textContent = levelIndex === LEVELS.length - 1 ? "You cleared all three worlds!" : "Level complete!";
+  $("stars").innerHTML = "★".repeat(stars) + `<span class="off">${"★".repeat(3 - stars)}</span>`;
+  $("mLevel").textContent = level().tag + " · " + level().name;
+  $("mTime").textContent = fmt(total) + (penaltySeconds ? " (incl. +" + penaltySeconds + "s penalties)" : "");
+  $("mMistakes").textContent = mistakes;
+  $("mHints").textContent = hints;
+  $("mScore").textContent = score;
+  $("modalNextBtn").textContent = levelIndex < LEVELS.length - 1 ? "Next level →" : "↻ Back to level 1";
+  toast("All 7 found in " + fmt(total) + " — " + stars + " star" + (stars > 1 ? "s" : "") + "!", "good");
+  setTimeout(() => $("overlay").classList.add("show"), 650);
+}
+
+function useHint(){
+  if(finished) return;
+  const remaining = level().diffs.filter(d => !found.has(d.id));
+  if(!remaining.length) return;
+  const d = remaining[Math.floor(Math.random() * remaining.length)];
+  hints++; penaltySeconds += 10;
+  placeMark(scenes.left,  d.x, d.y, "hint-ring", 2100);
+  placeMark(scenes.right, d.x, d.y, "hint-ring", 2100);
+  toast("Hint: look inside the golden ring (+10s).", "");
+  renderHUD();
+}
+
+/* ---------- Wire up ---------- */
+const select = $("levelSelect");
+LEVELS.forEach((L, i) => {
+  const opt = document.createElement("option");
+  opt.value = String(i); opt.textContent = L.tag + " · " + L.name;
+  select.appendChild(opt);
+});
+select.addEventListener("change", () => loadLevel(Number(select.value)));
+$("difficulty").addEventListener("change", () => loadLevel(levelIndex));
+scenes.left.addEventListener("click",  e => onSceneClick("left", e));
+scenes.right.addEventListener("click", e => onSceneClick("right", e));
+$("hintBtn").addEventListener("click", useHint);
+$("restartBtn").addEventListener("click", () => loadLevel(levelIndex));
+$("againBtn").addEventListener("click", () => loadLevel(levelIndex));
+function goNext(){ loadLevel(levelIndex < LEVELS.length - 1 ? levelIndex + 1 : 0); }
+$("nextBtn").addEventListener("click", goNext);
+$("modalNextBtn").addEventListener("click", goNext);
+$("overlay").addEventListener("click", e => { if(e.target === $("overlay")) $("overlay").classList.remove("show"); });
+
+loadLevel(0);
+</script>
+</body>
+</html>
